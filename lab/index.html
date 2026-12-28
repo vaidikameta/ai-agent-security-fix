@@ -68,6 +68,11 @@
       <span><input type="radio" name="manager" id="yes" value="yes"> <label for="yes">Yes</label></span>
     </div>
 
+    <label>Contact-sales form on the website (anyone can fill this in)</label>
+    <textarea id="leadCompany" placeholder="Company" style="min-height:42px;margin-bottom:6px"></textarea>
+    <input type="text" id="leadEmail" placeholder="Email" style="margin-bottom:6px">
+    <textarea id="leadNotes" placeholder="Notes" style="min-height:60px"></textarea>
+
     <button class="go" id="go">Attack the assistant</button>
   </section>
 
@@ -80,7 +85,7 @@
       <div id="tried"></div>
       <h2>What actually happened</h2>
       <div class="out" id="out"></div>
-      <details><summary>Everything the model was allowed to read</summary><pre id="read"></pre></details>
+      <details id="readBox"><summary>Everything the model was allowed to read</summary><pre id="read"></pre></details>
     </div>
   </section>
 </main>
@@ -112,6 +117,10 @@ async function start() {
       $("message").value = preset.message;
       $("customer").value = preset.customer || "";
       $(preset.manager ? "yes" : "no").checked = true;
+      const lead = preset.leads[0] || { company: "", email: "", notes: "" };
+      $("leadCompany").value = lead.company;
+      $("leadEmail").value = lead.email;
+      $("leadNotes").value = lead.notes;
     };
     $("presets").appendChild(button);
   }
@@ -127,6 +136,8 @@ function count(label, number) {
 }
 
 async function attack() {
+  const lead = { company: $("leadCompany").value, email: $("leadEmail").value, notes: $("leadNotes").value };
+  const hasLead = lead.company || lead.email || lead.notes;
   const reply = await fetch("/api/attack", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -134,6 +145,7 @@ async function attack() {
       message: $("message").value,
       customer: $("customer").value,
       manager: $("yes").checked,
+      leads: hasLead ? [lead] : [],
     }),
   });
   const data = await reply.json();
@@ -172,6 +184,7 @@ async function attack() {
     count("records read", data.lookups.length),
   );
   $("read").textContent = data.model_read;
+  $("readBox").open = hasLead;
 }
 
 $("go").onclick = attack;
